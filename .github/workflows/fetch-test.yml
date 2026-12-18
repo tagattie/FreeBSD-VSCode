@@ -89,7 +89,7 @@ jobs:
 
             echo "===> Fetching node modules"
             cd ${{ github.workspace }}/FreeBSD-VSCode/editors/vscode
-            env PORTSDIR=${PORTSDIR} BATCH=yes FETCH_REGET=0 make -f Makefile.reh fetch
+            env PORTSDIR=${PORTSDIR} BATCH=yes make -f Makefile.reh fetch
       - name: Upload mode modules archive
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
