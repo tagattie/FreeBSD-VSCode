@@ -47,7 +47,7 @@ jobs:
             pkg update
             pkg upgrade -Uy
 
-            DEPENDENCIES="www/node${NODEJS_VERSION} www/npm-node${NODEJS_VERSION}"
+            DEPENDENCIES="www/node${NODEJS_VERSION} www/npm-node${NODEJS_VERSION} textproc/jq"
 
             : "${NEEDS_BUILD:=}"
             : "${AVAILABLE_PACKAGES:=}"
