@@ -154,12 +154,14 @@ jobs:
 
             mv work/${APPNAME}-${{ matrix.settings.name }}-${{ matrix.settings.node_arch }}-*.tar.gz .
             rm -rf work
-      - name: Upload node modules archive (for debugging)
+      - name: Upload distfiles and ports directories (for debugging)
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
-          name: ${{ env.APPNAME }}-node-modules-${{ github.run_id }}-${{ github.run_attempt }}
-          path: ${PORTSDIR}/distfiles/vscode/vscode-*-node-modules.tar.gz
+          name: build-directories-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ github.workspace }}/ports/distfiles/vscode
+            ${{ github.workspace }}/FreeBSD-VSCode/editors/vscode
           if-no-files-found: ignore
           retention-days: 7
       - name: Upload artifact
