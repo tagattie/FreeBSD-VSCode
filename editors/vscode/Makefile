@@ -326,7 +326,7 @@ copy-package-jsons:
 	@${RM} -r ${PKGJSONSDIR}
 	@${MKDIR} ${PKGJSONSDIR}
 	cd ${WRKSRC} && \
-	${TAR} -cf - `${FIND} . -type f \( -name package.json -o -name pnpm-lock.yaml -o -name pnpm-workspace.yaml -o -name .pnpmfile.mjs \) -print` ./build/npm/patches ./build/npm/pnpm | \
+	${TAR} -cf - `${FIND} . -type f \( -name package.json -o -name pnpm-lock.yaml -o -name pnpm-workspace.yaml -o -name .pnpmfile.mjs \) -print` ./build/npm/headers ./build/npm/patches ./build/npm/pnpm | \
 		${TAR} -xf - -C ${PKGJSONSDIR}
 
 make-marketplace-exts-archive: extract
