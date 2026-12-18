@@ -1,0 +1,99 @@
+name: Test node modules fetch
+env:
+  PORTSDIR: ${{ github.workspace }}/ports
+  NODEJS_VERSION: '24'
+
+on:
+  workflow_dispatch:
+
+jobs:
+  fetch-node-modules:
+    strategy:
+      fail-fast: false
+      matrix:
+        settings:
+          - name: freebsd
+            freebsd_arch: amd64
+            vmactions_arch: x86_64
+            node_arch: x64
+          # - name: freebsd
+          #   freebsd_arch: aarch64
+          #   vmactions_arch: aarch64
+          #   node_arch: arm64
+    name: Fetch node modules
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout FreeBSD-VSCode repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: FreeBSD-VSCode
+      - name: Checkout FreeBSD ports repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: freebsd/freebsd-ports
+          path: ports
+      - name: Fetch node modules
+        uses: vmactions/freebsd-vm@811efaaac0668df8bfb8308c3ec997b5ab50037b # v1.6.0
+        with:
+          envs: 'PORTSDIR NODEJS_VERSION'
+          usesh: true
+          mem: 12288
+          release: '14.4' # lowest supported release
+          arch: ${{ matrix.settings.vmactions_arch }}
+          run: |
+            sed -i '' -e 's|/quarterly|/latest|' /etc/pkg/FreeBSD.conf
+
+            pkg update
+            pkg upgrade -Uy
+
+            DEPENDENCIES="www/node${NODEJS_VERSION} www/npm-node${NODEJS_VERSION}"
+
+            : "${NEEDS_BUILD:=}"
+            : "${AVAILABLE_PACKAGES:=}"
+            echo "===> Depenencies: ${DEPENDENCIES}"
+            for dep in ${DEPENDENCIES}; do
+              dep_o=$(echo ${dep} | awk -F ':' '{print $1}')
+              dep_v=$(echo ${dep} | awk -F ':' '{print $2}')
+              if [ -z "${dep_v}" ]; then
+                if pkg rquery '%o' ${dep} > /dev/null; then
+                  AVAILABLE_PACKAGES="${AVAILABLE_PACKAGES} ${dep_o}"
+                else
+                  NEEDS_BUILD="${NEEDS_BUILD} ${dep_o}"
+                fi
+              else
+                if pkg rquery %v ${dep_o} >/dev/null && \
+                  [ "$(pkg version -t $(pkg rquery %v ${dep_o}) ${dep_v})" != "<" ]; then
+                  AVAILABLE_PACKAGES="${AVAILABLE_PACKAGES} ${dep_o}"
+                else
+                  NEEDS_BUILD="${NEEDS_BUILD} ${dep_o}"
+                fi
+              fi
+            done
+
+            echo "===> Installing available packages: ${AVAILABLE_PACKAGES}"
+            if [ -n "${AVAILABLE_PACKAGES}" ]; then
+              pkg install -Uy ${AVAILABLE_PACKAGES}
+            fi
+
+            echo "===> Ports build: ${NEEDS_BUILD}"
+            if [ -n "${NEEDS_BUILD}" ]; then
+              for i in ${NEEDS_BUILD}; do
+                echo "===> Building ${i}"
+                cd ${PORTSDIR}/${i}
+                DEPS=$(make build-depends-list run-depends-list | sed -e "s|${PORTSDIR}/||" | sort -u)
+                pkg install -UMy ${DEPS} || true
+                env BATCH=yes make install
+              done
+            fi
+
+            echo "===> Fetching node modules"
+            cd ${{ github.workspace }}/FreeBSD-VSCode/editors/vscode
+            env PORTSDIR=${PORTSDIR} BATCH=yes FETCH_REGET=0 make -f Makefile.reh fetch
+      - name: Upload mode modules archive
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: node-modules-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ github.workspace }}/ports/distfiles/vscode/vscode-*-node-modules.tar.gz
+          if-no-files-found: error
+          retention-days: 7
