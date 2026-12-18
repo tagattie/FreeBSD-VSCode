@@ -105,7 +105,7 @@ jobs:
             pkg upgrade -Uy
 
             DEPENDENCIES="www/node${NODEJS_VERSION} www/npm-node${NODEJS_VERSION}"
-            DEPENDENCIES="${DEPENDENCIES} devel/pkgconf lang/python${PYTHON_VERSION} lang/typescript-devel:${TYPESCRIPT_VERSION} textproc/jq"
+            DEPENDENCIES="${DEPENDENCIES} devel/pkgconf lang/python${PYTHON_VERSION} lang/typescript-devel:${TYPESCRIPT_VERSION} textproc/jq www/wabt1041"
             DEPENDENCIES="${DEPENDENCIES} security/krb5 security/libsecret textproc/ripgrep textproc/tgrep"
 
             : "${NEEDS_BUILD:=}"
